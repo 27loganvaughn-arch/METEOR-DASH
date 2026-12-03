@@ -6,106 +6,112 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 canvas{width:100%;max-width:1080px;aspect-ratio:16/9;background:#000;display:block;touch-action:none}
 p{font-size:13px;opacity:.7;margin:8px;text-align:center}</style></head><body>
 <canvas id="c" width="960" height="540"></canvas>
-<p>A/D move · W/Space jump · hold Shift/E/Mouse to grapple an anchor · W/S reel rope · R respawn</p>
+<p>A/D move · W/Space jump · Q/K dash · hold Shift/E/Mouse to grapple an anchor · W/S reel rope · R respawn · orange belts drag you</p>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),W=960,H=540,K={},J={};
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();const k=e.key.toLowerCase();if(!K[k])J[k]=1;K[k]=1});
 addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
-cv.addEventListener('mousedown',e=>{if(st==0&&menuClick(e))return;K.m=1;J.m=1});addEventListener('mouseup',()=>K.m=0);
+cv.addEventListener('mousedown',e=>{if(st==0&&menuClick(e))return;if(st==2){const[x,y]=mpos(e),i=cardAt(x,y);if(i>=0)pick(i+1);return}K.m=1;J.m=1});addEventListener('mouseup',()=>K.m=0);
 const LV=[
 {n:'Sector 1 · Derelict Station',w:3300,s:[60,440],ex:[3150,410],
-P:[[0,480,520,80],[640,480,520,80],[1260,410,180,22],[1540,350,170,22],[2000,350,200,22],[2320,420,180,22],[2620,480,700,80]],
+P:[[0,480,520,80],[640,480,520,80],[1260,410,180,22],[1540,350,170,22],[2000,350,200,22],[2320,420,180,22,'w',110],[2620,480,700,80]],
 A:[[1850,190]],C:[[1350,375],[1620,315],[2100,315]],G:[[300,440],[800,440],[1000,440],[2400,380],[2800,440],[3000,440]],
 Lz:[[880,290,10,190,2,1.5]],D:[[950,455,170]],R:[[1850,300,80,40,1.2]],O:[[700,450],[2700,450]],
-Pw:[[1000,445,'h'],[2150,310,'s']],tip:'Hold Shift to grapple the glowing anchor and swing across the void!'},
+Pw:[[1000,445,'h'],[2150,310,'s']],M:[[1790,400,80,16,60,0,1.2]],tip:'Hold Shift to grapple the glowing anchor and swing across the void!'},
 {n:'Sector 2 · Ion Reef',w:3600,s:[60,440],ex:[3450,370],
-P:[[0,480,400,80],[520,480,420,80],[1060,480,520,80],[1120,410,80,16,'c'],[1260,340,80,16,'c'],[1380,260,240,22],[1700,420,180,22],[2250,400,150,22],[2780,380,160,22],[3250,440,350,120]],
+P:[[0,480,400,80],[520,480,420,80],[1060,480,520,80],[1120,410,80,16,'c'],[1260,340,80,16,'c'],[1380,260,240,22],[1700,420,180,22,'e',130],[2250,400,150,22,'w',120],[2780,380,160,22],[3250,440,350,120]],
 A:[[2020,240],[2560,230]],C:[[1480,215],[2325,360],[2850,340]],G:[[200,440],[600,440],[1150,440],[1700,380],[3300,400]],
-V:[[700,480,0]],Dr:[[1520,300,18,180,'a']],S:[[1470,250,'a']],M:[[3040,380,100,18,90,0,1.5]],
+V:[[700,480,0]],Dr:[[1520,300,18,180,'a']],S:[[1470,250,'a']],M:[[3040,380,100,18,90,0,1.5],[1960,440,90,16,70,0,1.3],[2470,350,80,16,0,60,1.1]],
 D:[[1100,455,380]],R:[[2150,330,60,30,1.1]],O:[[340,450],[1100,450],[2320,370]],
 Pw:[[250,445,'f'],[1800,380,'s'],[3320,400,'h']],tip:'Step on the switch to open the blast door. Crumbling platforms fall!'},
 {n:'Sector 3 · Singularity Core',w:3400,s:[60,440],ex:[3300,410],
-P:[[0,480,380,80],[500,480,300,80],[880,480,360,80],[880,60,360,24],[1330,420,200,22],[1620,400,90,16,'c'],[1790,360,90,16,'c'],[1960,320,90,16,'c'],[2140,300,200,22],[2640,340,180,22],[2900,480,500,80]],
+P:[[0,480,380,80],[500,480,300,80],[880,480,360,80],[880,60,360,24],[1330,420,200,22,'e',120],[1620,400,90,16,'c'],[1790,360,90,16,'c'],[1960,320,90,16,'c'],[2140,300,200,22,'w',140],[2640,340,180,22],[2900,480,500,80]],
 A:[[2480,170]],Z:[[880,84,360,396]],C:[[1430,385],[2040,285],[3200,440]],G:[[200,440],[600,440],[1000,440],[1100,120],[1700,360]],
-Lz:[[1400,250,10,170,1.5,1.5]],B:[[1050,90,'■'],[2290,270,'▲'],[2730,310,'●']],seq:'■▲●',Dr:[[2960,300,18,180,'b']],
+Lz:[[1400,250,10,170,1.5,1.5]],B:[[1050,90,'■'],[2290,270,'▲'],[2730,310,'●']],seq:'■▲●',M:[[2420,380,90,16,60,0,1.2]],Dr:[[2960,300,18,180,'b']],
 R:[[1750,250,80,40,1],[2500,300,50,60,1.3]],D:[[3050,455,250]],O:[[700,450],[1400,390],[2200,270]],
 Pw:[[600,445,'s'],[1665,365,'f'],[2680,305,'l'],[3100,445,'h']],tip:'Gravity flips in the violet field. Activate the beacons in the sequence shown.'},
 {n:'Sector 4 · Cryo Belt',w:3600,s:[60,440],ex:[3450,370],
-P:[[0,480,400,80],[520,480,400,22,'i'],[1040,480,200,80],[1250,230,220,22],[1750,260,200,22],[2050,420,300,22,'i'],[2450,420,250,22],[2950,200,200,22],[3250,440,350,120]],
+P:[[0,480,400,80],[520,480,400,22,'i'],[1040,480,200,80],[1250,230,220,22],[1750,260,200,22,'w',120],[2050,420,300,22,'i'],[2450,420,250,22,'e',160],[2950,200,200,22],[3250,440,350,120]],
 A:[[1610,110]],C:[[1360,195],[2300,385],[3050,165]],G:[[200,440],[700,440],[1350,190],[1850,220],[2150,380],[2550,380],[3300,400]],
-Lz:[[800,290,10,190,1.8,1.4]],Bp:[[1100,470]],Wd:[[1470,100,280,300,1100,0],[2740,100,160,420,0,-2700]],Sw:[[2200,300,110,1.4,0]],D:[[560,455,200]],
+Lz:[[800,290,10,190,1.8,1.4]],Bp:[[1100,470]],Wd:[[1470,100,280,300,1100,0],[2740,100,160,420,0,-2700]],Sw:[[2200,300,110,1.4,0]],M:[[1965,300,70,16,0,50,1.2]],D:[[560,455,200]],
 O:[[1180,450],[1400,200],[2500,390],[3300,410]],Pw:[[650,445,'s'],[1850,225,'h'],[2550,385,'f']],tip:'Ice is slippery, wind pushes you, and yellow pads launch you skyward.'},
 {n:'Sector 5 · Magnetar Forge',w:3800,s:[60,440],ex:[3600,370],
-P:[[0,480,380,80],[500,480,260,80],[880,480,500,80],[1050,230,200,22],[1450,60,400,24],[1450,480,400,80],[1950,400,200,22],[2250,330,180,22],[2550,260,160,22],[2950,380,200,22],[3250,440,550,120]],
-Z:[[1450,84,400,396]],A:[[2830,130]],Bp:[[930,470]],Sw:[[630,370,100,1.6,0],[1650,170,110,2,0]],S:[[1150,220,'a']],Dr:[[1330,300,18,180,'a']],
+P:[[0,480,380,80],[500,480,260,80],[880,480,500,80],[1050,230,200,22],[1450,60,400,24],[1450,480,400,80],[1950,400,200,22,'w',120],[2250,330,180,22],[2550,260,160,22,'e',140],[2950,380,200,22],[3250,440,550,120]],
+Z:[[1450,84,400,396]],A:[[2830,130]],Bp:[[930,470]],Sw:[[630,370,100,1.6,0],[1650,170,110,2,0]],M:[[2755,330,70,16,35,0,1.4]],S:[[1150,220,'a']],Dr:[[1330,300,18,180,'a']],
 C:[[1700,98],[2330,290],[3050,340]],G:[[200,440],[1000,440],[1150,190],[1500,440],[2000,360],[2600,220],[3300,400]],D:[[900,455,250]],
 O:[[540,450],[1000,450],[1980,370],[3300,410]],Pw:[[1300,445,'s'],[2300,295,'h'],[3300,405,'l']],tip:'Rotating beams guard the way. Use the launch pad to reach the high switch.'},
 {n:'Sector 6 · Event Horizon',w:4200,s:[60,440],ex:[4050,370],
-P:[[0,480,360,80],[480,480,300,22,'i'],[900,480,200,80],[1150,230,200,22],[1700,200,200,22],[2000,300,90,16,'c'],[2160,340,90,16,'c'],[2320,380,90,16,'c'],[2480,440,300,22,'i'],[2880,440,150,22],[3050,60,300,24],[3050,480,300,80],[3450,400,200,22],[3700,440,500,120]],
+P:[[0,480,360,80],[480,480,300,22,'i'],[900,480,200,80],[1150,230,200,22],[1700,200,200,22],[2000,300,90,16,'c'],[2160,340,90,16,'c'],[2320,380,90,16,'c'],[2480,440,300,22,'i'],[2880,440,150,22,'e',130],[3050,60,300,24],[3050,480,300,80],[3450,400,200,22,'w',120],[3700,440,500,120]],
 Z:[[3050,84,300,396]],A:[[1550,100]],Wd:[[1350,60,350,300,1000,0]],Bp:[[940,470]],
 B:[[1226,206,'●'],[2590,416,'■'],[3190,88,'▲']],seq:'●■▲',Dr:[[3850,280,18,180,'b']],Lz:[[2700,270,10,170,1.4,1.6]],
 Sw:[[630,340,125,1.5,0]],R:[[1520,200,60,40,1.2],[2250,260,50,40,1.4]],C:[[1300,190],[2640,400],[3110,98]],
 G:[[200,440],[600,440],[1250,190],[1800,160],[2900,400],[3500,360],[3900,400]],D:[[3750,415,300]],
 O:[[300,450],[1320,200],[2950,410],[3500,370]],Pw:[[560,445,'s'],[1750,165,'h'],[2540,400,'f'],[3560,365,'x']],tip:'Final sector: light the beacons in the order shown — ● ■ ▲'},
 {n:'Sector 7 · Ember Foundry',w:3900,s:[60,440],ex:[3700,390],
-P:[[0,480,360,80],[480,480,260,22,'i'],[850,420,180,22],[1120,350,160,22],[1390,280,180,22],[1700,380,220,22],[2050,440,260,22,'i'],[2420,360,180,22],[2720,290,180,22],[3040,380,180,22],[3400,440,500,120]],
+P:[[0,480,360,80],[480,480,260,22,'i'],[850,420,180,22],[1120,350,160,22,'e',120],[1390,280,180,22],[1700,380,220,22,'w',140],[2050,440,260,22,'i'],[2420,360,180,22],[2720,290,180,22,'e',150],[3040,380,180,22],[3400,440,500,120]],
 A:[[1540,170],[2600,180]],C:[[1180,315],[2460,325],[3260,405]],G:[[200,440],[600,440],[900,380],[1450,240],[1800,340],[2500,320],[3100,340],[3550,400]],
-Lz:[[1900,250,12,180,1.5,1.3]],Sw:[[900,330,100,1.8,0]],R:[[2200,300,70,35,1.3]],D:[[2900,455,180]],O:[[200,450],[1750,350],[3450,410]],
+Lz:[[1900,250,12,180,1.5,1.3]],M:[[3250,410,100,16,30,0,1.3],[2640,330,60,16,0,50,1.5]],Sw:[[900,330,100,1.8,0]],R:[[2200,300,70,35,1.3]],D:[[2900,455,180]],O:[[200,450],[1750,350],[3450,410]],
 Pw:[[700,445,'f'],[1600,360,'s'],[2800,270,'h']],tip:'The foundry is unstable. Chain moving platforms and avoid the sweeping heat beams.'},
 {n:'Sector 8 · Shattered Moon',w:4100,s:[60,440],ex:[3900,390],
-P:[[0,480,320,80],[430,450,180,22],[730,390,150,22],[1000,330,150,22],[1280,270,180,22],[1610,330,180,22,'c'],[1910,400,180,22],[2240,450,260,22,'i'],[2600,390,160,22],[2870,310,180,22],[3190,240,180,22],[3500,440,600,120]],
+P:[[0,480,320,80],[430,450,180,22,'e',110],[730,390,150,22],[1000,330,150,22],[1280,270,180,22],[1610,330,180,22,'c'],[1910,400,180,22,'w',130],[2240,450,260,22,'i'],[2600,390,160,22],[2870,310,180,22,'e',130],[3190,240,180,22],[3500,440,600,120]],
 Z:[[2450,84,280,396]],A:[[1160,190],[3020,150]],Wd:[[700,180,400,230,0,-650],[1800,120,280,260,650,0]],C:[[1050,295],[2320,410],[3300,205]],G:[[180,440],[500,420],[850,360],[1350,240],[1700,300],[2050,370],[2700,360],[3000,280],[3600,400]],
-Lz:[[1450,300,10,160,1.2,1.6]],R:[[2050,260,65,40,1.1],[3100,350,60,35,1.4]],D:[[2750,455,220]],O:[[160,450],[1950,380],[3550,410]],
+Lz:[[1450,300,10,160,1.2,1.6]],M:[[2120,430,70,16,20,0,1.2],[3395,350,60,16,0,70,1.1]],R:[[2050,260,65,40,1.1],[3100,350,60,35,1.4]],D:[[2750,455,220]],O:[[160,450],[1950,380],[3550,410]],
 Pw:[[560,420,'l'],[1750,300,'h'],[3000,280,'f']],tip:'Low gravity and crosswinds turn this moon into a precision platforming challenge.'},
 {n:'Sector 9 · Nova Citadel',w:4400,s:[60,440],ex:[4200,390],
-P:[[0,480,360,80],[470,440,180,22],[760,380,160,22],[1040,320,160,22],[1320,260,180,22],[1640,200,200,22],[1980,280,180,22],[2300,360,180,22],[2600,440,220,22,'i'],[2940,370,180,22],[3240,300,180,22],[3540,230,180,22],[3860,440,540,120]],
+P:[[0,480,360,80],[470,440,180,22],[760,380,160,22],[1040,320,160,22,'w',130],[1320,260,180,22],[1640,200,200,22,'e',140],[1980,280,180,22],[2300,360,180,22,'w',140],[2600,440,220,22,'i'],[2940,370,180,22],[3240,300,180,22,'e',150],[3540,230,180,22],[3860,440,540,120]],
 A:[[1500,110],[2860,240],[3500,120]],C:[[1110,285],[2100,245],[3180,265],[4020,405]],G:[[180,440],[540,410],[820,350],[1400,230],[1740,170],[2050,250],[2380,330],[2700,410],[3000,340],[3300,270],[3600,200],[4000,400]],
 B:[[920,340,'▲'],[2180,240,'●'],[3420,260,'■']],seq:'▲●■',Dr:[[1850,430,220],[3750,410,220]],Lz:[[2480,250,12,180,1.1,1.2],[3660,250,12,180,1.5,1.1]],
-Sw:[[650,300,120,1.7,0],[3000,220,100,2,1]],R:[[1250,190,65,45,1.2],[2850,300,75,40,1.3],[3800,350,60,35,1.5]],D:[[3900,455,250]],O:[[180,450],[1680,190],[3000,360],[3940,410]],
+Sw:[[650,300,120,1.7,0],[3000,220,100,2,1]],M:[[1865,240,60,16,0,40,1.4],[2185,330,70,16,20,0,1.6],[3745,330,70,16,0,45,1.3]],R:[[1250,190,65,45,1.2],[2850,300,75,40,1.3],[3800,350,60,35,1.5]],D:[[3900,455,250]],O:[[180,450],[1680,190],[3000,360],[3940,410]],
 Pw:[[580,410,'s'],[1750,170,'h'],[2760,410,'f'],[3550,200,'l']],tip:'The Nova Citadel is the final gauntlet. Activate the three beacons in order, collect every core, and reach the portal.'}
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),inR=(z,x,y)=>x>z[0]&&x<z[0]+z[2]&&y>z[1]&&y<z[1]+z[3];
 let AT=0,L,p,T=0,st=0,li=0,xp=0,lvl=1,need=45,pend=0,toast='',tt=0,cam=0,deaths=0,cp,stars=[],runTime=0,timerRunning=0;
 for(let i=0;i<160;i++)stars.push([Math.random()*W,Math.random()*H,Math.random()*1.6+.3,Math.random()]);
-const S={mh:100,rr:280,mo:100,jv:560,dbl:0};
+const S={};function resetS(){Object.assign(S,{mh:100,rr:280,mo:100,jv:560,dbl:0,reinforced:0,grapple:0,spd:1,o2d:1,wn:1,dr:0,xpm:1,regen:0,ph:0,belt:1,pu:1,up:{}})}resetS();
+let offer=[],rerolls=1,hc=-1;
 function say(s){toast=s;tt=4}
-function load(i){const d=LV[i];L={d,w:d.w,P:d.P.map(a=>({x:a[0],y:a[1],w:a[2],h:a[3],c:a[4]=='c',i:a[4]=='i',t:-1,gone:0})),
+function load(i){const d=LV[i];L={d,w:d.w,P:d.P.map(a=>({x:a[0],y:a[1],w:a[2],h:a[3],c:a[4]=='c',i:a[4]=='i',cv:(a[4]=='e'?1:a[4]=='w'?-1:0)*(a[5]||140),t:-1,gone:0})),
 A:d.A||[],Z:(d.Z||[]).map(a=>a),M:(d.M||[]).map(a=>({bx:a[0],by:a[1],w:a[2],h:a[3],ax:a[4],ay:a[5],s:a[6],x:a[0],y:a[1]})),
 C:d.C.map(a=>({x:a[0],y:a[1],got:0})),G:d.G.map(a=>({x:a[0],y:a[1],got:0})),O:d.O.map(a=>({x:a[0],y:a[1]})),
 Lz:(d.Lz||[]).map(a=>({x:a[0],y:a[1],w:a[2],h:a[3],on:a[4],off:a[5]})),V:(d.V||[]).map(a=>({x:a[0],y:a[1]})),
 Dr:(d.Dr||[]).map(a=>({x:a[0],y:a[1],w:a[2],h:a[3],id:a[4]})),S:(d.S||[]).map(a=>({x:a[0],y:a[1],id:a[2]})),
 B:(d.B||[]).map(a=>({x:a[0],y:a[1],g:a[2],lit:0})),D:(d.D||[]).map(a=>({x0:a[0],y:a[1],r:a[2],x:a[0],dir:1,dead:0})),
 R:(d.R||[]).map(a=>({cx:a[0],cy:a[1],ax:a[2],ay:a[3],s:a[4],x:0,y:0})),Bp:(d.Bp||[]).map(a=>({x:a[0],y:a[1]})),Wd:d.Wd||[],Sw:(d.Sw||[]).map(a=>({x:a[0],y:a[1],len:a[2],s:a[3],ph:a[4],ang:0})),Pw:(d.Pw||[]).map(a=>({x:a[0],y:a[1],t:a[2],got:0})),on:{},next:0,cores:0};
-cp=d.s.slice();p={x:cp[0],y:cp[1],w:18,h:28,vx:0,vy:0,hp:S.mh,o2:S.mo,rope:null,rl:0,rr:S.rr,gv:1,j2:0,inv:0,coy:0,face:1,sh:0,fs:0,lg:0};say(d.tip)}
+cp=d.s.slice();p={x:cp[0],y:cp[1],w:18,h:28,vx:0,vy:0,hp:S.mh,o2:S.mo,rope:null,rl:0,rr:S.rr,gv:1,j2:0,inv:0,coy:0,face:1,sh:0,fs:0,lg:0,rt:9,dash:0,dcd:0,dc:1,dd:1,bl:0,wd:0};gh.length=sl.length=0;say(d.tip)}
 function solids(){return[...L.P.filter(s=>!s.gone),...L.M,...L.Dr.filter(d=>!L.on[d.id])]}
 function res(ax){for(const s of solids())if(p.x<s.x+s.w&&p.x+p.w>s.x&&p.y<s.y+s.h&&p.y+p.h>s.y){
 if(ax){p.x=p.vx>0?s.x-p.w:s.x+s.w;p.vx=0}else{if(p.vy>0){p.y=s.y-p.h;if(p.gv>0){p.grounded=1;p.on=s}}else{p.y=s.y+s.h;if(p.gv<0){p.grounded=1;p.on=s}}p.vy=0}}}
-function hurt(n){if(p.inv>0)return;if(p.sh>0){p.inv=.5;return}p.hp-=n;p.inv=1;if(p.hp<=0)die()}
-function die(){deaths++;p.x=cp[0];p.y=cp[1];p.vx=p.vy=0;p.hp=S.mh;p.o2=S.mo;p.rope=null;p.inv=1.5;say('Systems rebooted at last checkpoint')}
-function gain(n){xp+=n;while(xp>=need){xp-=need;lvl++;need=lvl*45;pend++}if(pend&&st==1)st=2}
-function upd(dt){T+=dt;tt-=dt;p.inv-=dt;p.sh-=dt;p.fs-=dt;p.lg-=dt;
+function hurt(n){if(p.inv>0)return;if(p.sh>0){p.inv=.5;return}p.hp-=Math.max(1,Math.round(n*(1-S.dr)));p.inv=1;p.rt=0;if(p.hp<=0){if(S.ph&&!L.phx){L.phx=1;p.hp=Math.ceil(S.mh*(S.ph>1?.75:.5));p.inv=2;say('Phoenix core revived you!');return}die()}}
+function die(){deaths++;p.x=cp[0];p.y=cp[1];p.vx=p.vy=0;p.hp=S.mh;p.o2=S.mo;p.rope=null;p.inv=1.5;p.dash=0;p.bl=0;p.dcd=0;gh.length=sl.length=0;say('Systems rebooted at last checkpoint')}
+function gain(n){xp+=Math.round(n*S.xpm);while(xp>=need){xp-=need;lvl++;need=lvl*45;pend++}if(pend&&st==1)st=2}
+function upd(dt){T+=dt;tt-=dt;p.dcd-=dt;p.dash-=dt;p.inv-=dt;p.sh-=dt;p.fs-=dt;p.lg-=dt;p.rt+=dt;if(S.regen&&p.rt>3&&p.o2>0&&p.hp<S.mh)p.hp=Math.min(S.mh,p.hp+S.regen*dt);
 for(const m of L.M){const ox=m.x,oy=m.y;m.x=m.bx+Math.sin(T*m.s)*m.ax;m.y=m.by+Math.sin(T*m.s)*m.ay;if(p.on===m){p.x+=m.x-ox;p.y+=m.y-oy}}
 for(const c of L.P)if(c.c&&c.t>=0){c.t+=dt;if(c.t>.6)c.gone=1;if(c.t>3){c.t=-1;c.gone=0}}
 const ax=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0);if(ax)p.face=ax;
 p.gv=L.Z.some(z=>inR(z,p.x+9,p.y+14))?-1:1;
 const jp=J[' ']||(!p.rope&&(J.w||J.arrowup));
-if(J.shift||J.e||J.m){let b=null,bd=1e9;for(const a of L.A){const d=Math.hypot(p.x+9-a[0],p.y+14-a[1]);if(d<p.rr&&d<bd&&a[1]<p.y+10){b=a;bd=d}}if(b){p.rope=b;p.rl=bd}}
+if((J.shift||J.e||J.m)&&!(p.dash>0)){let b=null,bd=1e9;for(const a of L.A){const d=Math.hypot(p.x+9-a[0],p.y+14-a[1]);if(d<p.rr&&d<bd&&a[1]<p.y+10){b=a;bd=d}}if(b){p.rope=b;p.rl=bd}}
 if(!(K.shift||K.e||K.m))p.rope=null;
-if(p.rope){p.vx+=ax*520*dt;p.rl=clamp(p.rl+((K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0))*110*dt,50,p.rr);p.vx*=.998}
-else p.vx+=(ax*(p.fs>0?340:235)-p.vx)*Math.min(1,(p.grounded?(p.on&&p.on.i?1.6:14):6)*dt);
-p.coy=p.grounded?.1:p.coy-dt;if(p.grounded)p.j2=S.dbl;
+if(p.rope){p.vx+=ax*520*S.wn*dt;p.rl=clamp(p.rl+((K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0))*110*S.wn*dt,50,p.rr);p.vx*=.998}
+else p.vx+=(ax*(p.fs>0?340:235)*S.spd-p.vx)*Math.min(1,(p.grounded?(p.on&&p.on.i?1.6:14):6)*dt);
+p.coy=p.grounded?.1:p.coy-dt;if(p.grounded)p.j2=S.dbl;dashTry(ax);
+if(jp&&p.dash>0&&(p.coy>0||p.j2>0))p.dash=0;
 if(jp){if(p.coy>0){p.vy=-S.jv*p.gv;p.coy=0;p.cut=0}else if(p.rope){p.rope=null;p.vy=-S.jv*.8*p.gv}else if(p.j2>0){p.vy=-S.jv*.9*p.gv;p.j2--;p.cut=1}}
 if(!(K[' ']||K.w||K.arrowup)&&p.vy*p.gv<-220&&!p.cut&&!p.rope){p.vy*=.5;p.cut=1}
 for(const z of L.Wd)if(inR(z,p.x+9,p.y+14)){p.vx+=z[4]*dt;p.vy+=z[5]*dt}p.vy=clamp(p.vy+(p.lg>0?700:1500)*p.gv*dt,-1000,1000);
-p.x+=p.vx*dt;res(1);p.grounded=0;p.on=null;p.y+=p.vy*dt;res(0);
+if(p.dash>0){p.vx=p.dd*DV;p.vy=p.gv}else if(p.wd){p.wd=0;if(Math.abs(p.vx)>380)p.vx=p.dd*380}
+let bt=0;if(p.on&&p.on.cv&&p.grounded&&p.vy*p.gv>=0&&!p.rope)bt=p.on.cv*S.belt;
+p.x+=p.vx*dt;res(1);if(p.dash>0&&p.vx==0)p.dash=0;
+if(bt){const sv=p.vx;p.vx=bt;p.x+=bt*dt;res(1);p.vx=sv;if(!L.cvs){L.cvs=1;say('Conveyor belt! It drags you '+(bt>0?'east':'west')+' - fight it or ride it')}}
+p.grounded=0;p.on=null;p.y+=p.vy*dt;res(0);
 if(p.on&&p.on.c&&p.on.t<0)p.on.t=0;
 if(p.rope){const a=p.rope,dx=p.x+9-a[0],dy=p.y+14-a[1],d=Math.hypot(dx,dy);if(d>p.rl){const nx=dx/d,ny=dy/d;p.x=a[0]+nx*p.rl-9;p.y=a[1]+ny*p.rl-14;const vn=p.vx*nx+p.vy*ny;if(vn>0){p.vx-=vn*nx;p.vy-=vn*ny}}}
 p.x=clamp(p.x,0,L.w-p.w);if(p.y>800||p.y<-300)die();
 const hit=(x,y,w,h)=>p.x<x+w&&p.x+p.w>x&&p.y<y+h&&p.y+p.h>y,cx=p.x+9,cy=p.y+14;
-p.o2-=2.4*dt;if(p.o2<=0){p.o2=0;p.hp-=14*dt;if(p.hp<=0)die()}
+p.o2-=2.4*S.o2d*dt;if(p.o2<=0){p.o2=0;p.hp-=14*dt;if(p.hp<=0)die()}
 for(const b of L.Bp)if(hit(b.x,b.y,40,10)&&p.vy*p.gv>=0){p.vy=-950*p.gv;p.rope=null;p.grounded=0}
 for(const w of L.Sw){w.ang=T*w.s+w.ph;const dx=Math.cos(w.ang)*w.len,dy=Math.sin(w.ang)*w.len,u=clamp(((cx-w.x)*dx+(cy-w.y)*dy)/(w.len*w.len),0,1);if(Math.hypot(cx-w.x-u*dx,cy-w.y-u*dy)<13)hurt(25)}
-for(const q of L.Pw)if(!q.got&&Math.hypot(cx-q.x,cy-q.y)<22){q.got=1;if(q.t=='h'){p.hp=Math.min(S.mh,p.hp+40);say('Repair kit +40 HP')}else if(q.t=='s'){p.sh=10;say('Energy shield: 10s')}else if(q.t=='f'){p.fs=10;say('Speed boost: 10s')}else if(q.t=='l'){p.lg=10;say('Low gravity: 10s')}else if(q.t=='o'){p.o2=S.mo;say('Oxygen refilled')}else{gain(25);say('Bonus cache +25 XP')}}
+for(const q of L.Pw)if(!q.got&&Math.hypot(cx-q.x,cy-q.y)<22){q.got=1;if(q.t=='h'){p.hp=Math.min(S.mh,p.hp+40);say('Repair kit +40 HP')}else if(q.t=='s'){p.sh=10*S.pu;say('Energy shield: '+Math.round(10*S.pu)+'s')}else if(q.t=='f'){p.fs=10*S.pu;say('Speed boost: '+Math.round(10*S.pu)+'s')}else if(q.t=='l'){p.lg=10*S.pu;say('Low gravity: '+Math.round(10*S.pu)+'s')}else if(q.t=='o'){p.o2=S.mo;say('Oxygen refilled')}else{gain(25);say('Bonus cache +25 XP')}}
 for(const l of L.Lz){l.live=(T%(l.on+l.off))<l.on;if(l.live&&hit(l.x,l.y,l.w,l.h))hurt(30)}
 for(const v of L.V){const ph=(T+v.x*.01)%3;v.st=ph<1?2:ph<1.6?1:0;if(v.st==2&&hit(v.x,v.y-130,34,130)){hurt(25);p.vy=-500*p.gv}}
 for(const r of L.R){r.x=r.cx+Math.sin(T*r.s)*r.ax;r.y=r.cy+Math.cos(T*r.s*1.3)*r.ay;if(Math.hypot(cx-r.x,cy-r.y)<28)hurt(20)}
@@ -128,7 +134,31 @@ for(const o of L.O)if(Math.hypot(cx-o.x,cy-o.y)<26){
 for(const s of L.S)if(!L.on[s.id]&&hit(s.x-15,s.y,30,12)){L.on[s.id]=1;say('Blast door unlocked')}
 for(const b of L.B)if(!b.lit&&hit(b.x,b.y,24,24)){if(b.g==L.d.seq[L.next]){b.lit=1;L.next++;if(L.next>=L.B.length){L.on.b=1;say('Sequence complete — door open!')}}else{L.B.forEach(q=>q.lit=0);L.next=0;say('Wrong order! Sequence reset')}}
 const e=L.d.ex;if(hit(e[0],e[1],40,70)){if(L.cores>=L.C.length){gain(60);li++;if(li>=LV.length)st=3;else load(li)}else say('Portal needs all '+L.C.length+' power cores')}
-if(J.r)die();cam=clamp(p.x-W/2,0,L.w-W)}
+if(J.r)die();const c0=cam;cam=clamp(p.x-W/2,0,L.w-W);camV=(cam-c0)/Math.max(dt,.001);fxStep(dt)}
+const DV=820,gh=[],sl=[],bc=document.createElement('canvas'),bg=bc.getContext('2d');bc.width=W;bc.height=H;let camV=0;
+function dashTry(ax){
+if(p.grounded)p.dc=1;
+if(p.dash>0||p.dcd>0||!(J.q||J.k))return;
+const air=p.coy<=0;if(air&&p.dc<=0)return;if(air)p.dc--;
+p.dd=ax||p.face;p.face=p.dd;p.dash=.16;p.dcd=.6;p.bl=1;p.wd=1;p.rope=null;p.lx=p.x;p.ly=p.y;p.vx=p.dd*DV;p.vy=p.gv;
+for(let i=0;i<10;i++)sl.push({x:p.x+9,y:p.y+14+(Math.random()-.5)*40,d:p.dd,len:30+Math.random()*50,life:.3,max:.3})}
+function fxStep(dt){
+p.bl=p.dash>0?1:Math.max(0,p.bl-dt*5);
+if(p.dash>0){const dx=p.x-p.lx,dy=p.y-p.ly,n=clamp(Math.ceil(Math.hypot(dx,dy)/5),1,14);
+for(let i=1;i<=n;i++)gh.push({x:p.lx+dx*i/n,y:p.ly+dy*i/n,f:p.face,gv:p.gv,life:.22});
+for(let i=0;i<3;i++)sl.push({x:p.x+9-p.dd*Math.random()*10,y:p.y+14+(Math.random()-.5)*64,d:p.dd,len:40+Math.random()*70,life:.25,max:.25})}
+p.lx=p.x;p.ly=p.y;
+for(const a of[gh,sl])for(let i=a.length-1;i>=0;i--){a[i].life-=dt;if(a[i].life<=0)a.splice(i,1)}}
+function motionBlur(){const len=clamp(Math.abs(camV)*.034,0,28)*p.bl;if(len<2)return;
+bg.globalCompositeOperation='copy';bg.drawImage(cv,0,0);
+g.save();g.setTransform(1,0,0,1,0,0);const d=Math.sign(camV),n=6;
+for(let k=1;k<=n;k++){g.globalAlpha=1/(k+1);g.drawImage(bc,d*k*len/n,0)}g.restore()}
+function drawFx(){g.save();g.globalCompositeOperation='lighter';g.lineWidth=1.5;g.strokeStyle='#bff6ff';
+for(const s of sl){g.globalAlpha=s.life/s.max*.6;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x-s.d*s.len,s.y);g.stroke()}
+for(const q of gh){g.globalAlpha=q.life/.22*.22;g.save();g.translate(q.x+9,q.y+14);g.scale(q.f,q.gv);g.fillStyle='#4fd8ff';g.fillRect(-8,-12,16,22);g.fillStyle='#e8fbff';g.fillRect(0,-10,8,8);g.restore()}
+g.restore()}
+function dashOverlay(){if(p.bl<.02)return;const r=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.62);r.addColorStop(0,'rgba(143,227,255,0)');r.addColorStop(1,'rgba(143,227,255,'+.3*p.bl+')');g.fillStyle=r;g.fillRect(0,0,W,H)}
+function dashHud(){const rdy=p.dc>0||p.grounded,f=rdy?clamp(1-p.dcd/.6,0,1):0;g.fillStyle='#0008';g.fillRect(14,60,140,5);g.fillStyle=f>=1?'#8fe3ff':'#2f7a96';g.fillRect(14,60,140*f,5);g.fillStyle='#fff';g.font='10px sans-serif';g.fillText('DASH',160,66)}
 function bar(x0,y,w,v,m,col,lab){g.fillStyle='#0008';g.fillRect(x0,y,w,10);g.fillStyle=col;g.fillRect(x0,y,w*clamp(v/m,0,1),10);g.fillStyle='#fff';g.font='10px sans-serif';g.fillText(lab,x0+w+6,y+9)}
 function txt(s,x0,y,sz,col,al){g.font='bold '+sz+'px system-ui';g.fillStyle=col||'#fff';g.textAlign=al||'center';g.fillText(s,x0,y);g.textAlign='left'}
 function speedrunTime(v){
@@ -136,8 +166,101 @@ const cs=Math.floor(v*100),mm=Math.floor(cs/6000),ss=Math.floor(cs/100)%60,cc=cs
 return String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cc).padStart(2,'0')
 }
 
+function drawBelt(s){const d=s.cv>0?1:-1,bh=Math.min(s.h,22);
+g.fillStyle='#2b2118';g.fillRect(s.x,s.y,s.w,bh);
+g.save();g.beginPath();g.rect(s.x,s.y,s.w,bh);g.clip();
+g.strokeStyle='#ffb03c';g.lineWidth=2;const off=((T*s.cv)%26+26)%26;
+for(let x=s.x-26+off;x<s.x+s.w+26;x+=26){g.beginPath();g.moveTo(x-d*4,s.y+6);g.lineTo(x+d*4,s.y+11);g.lineTo(x-d*4,s.y+16);g.stroke()}
+g.restore();
+g.fillStyle='#ffb03c';g.fillRect(s.x,s.y,s.w,3);
+const ra=T*s.cv*.08;g.fillStyle='#6b5a4e';g.strokeStyle='#ffd36b';g.lineWidth=2;
+for(const rx of[s.x+7,s.x+s.w-7]){const ry=s.y+bh/2+1;g.beginPath();g.arc(rx,ry,7,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(rx,ry);g.lineTo(rx+Math.cos(ra)*6,ry+Math.sin(ra)*6);g.stroke()}}
+function drawEarlySector(){
+g.save();
+const w=L.w,rnd=n=>((Math.sin(n*127.1+311.7)*43758.5453)%1+1)%1,vis=(x,m)=>x>cam-(m||300)&&x<cam+W+(m||300);
+const lin=(c0,c1)=>{const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,c0);q.addColorStop(1,c1);g.fillStyle=q;g.fillRect(0,0,w,H)};
+if(li===0){
+// DERELICT STATION: dead hull panels, girders, broken ring sections, swaying cables, blinking emergency lights.
+lin('#070d18','#16223a');
+for(let x=0;x<w;x+=150){if(!vis(x))continue;const i=x/150;
+ g.fillStyle=i%2?'#0e1626':'#111b2e';g.fillRect(x,60,146,420);g.strokeStyle='#1f2e4a';g.lineWidth=2;g.strokeRect(x+.5,60.5,146,420);
+ for(let r=0;r<4;r++){const wy=100+r*80,lit=rnd(i*7+r)>.8;g.fillStyle=lit?'#ffd98a':'#080d18';g.globalAlpha=lit?.45+.3*Math.sin(T*9+i*3+r):1;g.fillRect(x+34,wy,76,30);g.globalAlpha=1;g.strokeStyle='#26385a';g.strokeRect(x+34.5,wy+.5,76,30)}}
+g.lineWidth=26;g.strokeStyle='#1b2a44';
+for(const rx of[700,1900,3000]){if(!vis(rx,420))continue;g.lineWidth=26;g.strokeStyle='#1b2a44';g.beginPath();g.arc(rx,250,190,.25,4.5);g.stroke();g.lineWidth=4;g.strokeStyle='#33507c';g.beginPath();g.arc(rx,250,206,.25,4.5);g.stroke()}
+for(let x=40;x<w;x+=300){if(!vis(x))continue;const i=(x-40)/300;
+ g.fillStyle='#1a263d';g.fillRect(x,0,26,480);g.strokeStyle='#2c4166';g.lineWidth=3;g.beginPath();for(let y=0;y<480;y+=80){g.moveTo(x+26,y);g.lineTo(x+150,y+80)}g.stroke();
+ const on=Math.floor(T*1.4+i)%2;g.fillStyle=on?'#ff3b4d':'#4a1119';g.beginPath();g.arc(x+13,24,6,0,7);g.fill();
+ if(on){g.globalAlpha=.18;g.beginPath();g.arc(x+13,24,26,0,7);g.fill();g.globalAlpha=1}}
+g.strokeStyle='#3a4c6e';g.lineWidth=3;
+for(let i=0;i<w/230;i++){const x=i*230+90+rnd(i)*80;if(!vis(x))continue;const len=110+rnd(i+9)*140,sw=Math.sin(T*.9+i)*14;g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+sw,len*.6,x+sw*1.6,len);g.stroke();
+ if(Math.floor(T*3+i*5)%9==0){g.fillStyle='#ffe28a';g.fillRect(x+sw*1.6-2,len-2,4,4)}}
+}else if(li===1){
+// ION REEF: deep-sea glow, crystal coral spires, light shafts and crackling ion arcs.
+lin('#02152a','#07344a');
+for(let i=0;i<w/260;i++){const x=i*260+60;if(!vis(x,500))continue;const sw=Math.sin(T*.4+i)*30;g.fillStyle='#4ff5df';g.globalAlpha=.05;g.beginPath();g.moveTo(x,0);g.lineTo(x+110,0);g.lineTo(x+240+sw,500);g.lineTo(x+60+sw,500);g.closePath();g.fill()}
+g.globalAlpha=1;
+for(let x=0;x<w;x+=170){if(!vis(x))continue;const i=x/170,bx=x+rnd(i)*90;
+ for(let k=0;k<3;k++){const hh=90+rnd(i*3+k)*170,bw=24+rnd(i+k)*20,ox=bx+k*30-30,mag=(i+k)%3==0;
+  g.fillStyle=mag?'#6b1f6e':'#0d5870';g.beginPath();g.moveTo(ox-bw,500);g.lineTo(ox-bw*.3,500-hh*.7);g.lineTo(ox,500-hh);g.lineTo(ox+bw*.4,500-hh*.6);g.lineTo(ox+bw,500);g.closePath();g.fill();
+  g.strokeStyle=mag?'#ff6be0':'#3be8ff';g.lineWidth=2;g.globalAlpha=.6+.3*Math.sin(T*2+i+k);g.stroke();g.globalAlpha=1;
+  g.fillStyle=mag?'#ff9bec':'#9ff6ff';g.beginPath();g.arc(ox,500-hh,3,0,7);g.fill()}}
+const fl=Math.floor(T*7);
+for(let i=0;i<w/260;i++){const x0=i*260+120;if(!vis(x0)||rnd(i+fl)<.55)continue;g.strokeStyle='#d6fbff';g.lineWidth=2;g.globalAlpha=.75;g.beginPath();let px=x0,py=330-rnd(i)*120;g.moveTo(px,py);for(let k=1;k<=6;k++){px+=36;py+=(rnd(i*11+k+fl)-.5)*60;g.lineTo(px,py)}g.stroke();g.globalAlpha=1}
+for(let i=0;i<60;i++){const x=cam+((i*167+T*(10+i%5*4))%(W+40))-20,y=(i*53+Math.sin(T+i)*20+H*2)%H;g.fillStyle='#8ff';g.globalAlpha=.25+.3*Math.sin(T*2+i);g.beginPath();g.arc(x,y,1.5+i%3*.6,0,7);g.fill()}g.globalAlpha=1;
+}else if(li===2){
+// SINGULARITY CORE: collapsing cores with rotating gravity rings and matter spiralling inward.
+lin('#05010c','#150626');
+for(let i=0;i<4;i++){const cx=500+i*900,cy=230+(i%2)*50;if(!vis(cx,450))continue;
+ for(let k=8;k>=1;k--){g.save();g.translate(cx,cy);g.rotate(T*.25*(k%2?1:-1)+k);g.strokeStyle=k%2?'#8a4dff':'#ff5fd6';g.globalAlpha=.1+.4*(1-k/8);g.lineWidth=2+(8-k)*.4;g.beginPath();g.ellipse(0,0,k*34,k*15,0,0,Math.PI*2);g.stroke();g.restore()}
+ g.globalAlpha=1;const cg=g.createRadialGradient(cx,cy,2,cx,cy,70+6*Math.sin(T*3+i));cg.addColorStop(0,'#fff');cg.addColorStop(.25,'#d8a8ff');cg.addColorStop(1,'#7a2bff00');g.fillStyle=cg;g.beginPath();g.arc(cx,cy,80,0,7);g.fill();
+ for(let j=0;j<46;j++){const a=j*.62+T*.9,rr=((j*9-T*45)%300+300)%300+14;g.fillStyle=j%2?'#c9a0ff':'#ff9be8';g.globalAlpha=Math.min(1,rr/150)*.8;g.beginPath();g.arc(cx+Math.cos(a+rr*.02)*rr*1.6,cy+Math.sin(a+rr*.02)*rr*.7,1+j%3*.7,0,7);g.fill()}g.globalAlpha=1}
+}else if(li===3){
+// CRYO BELT: aurora, drifting faceted ice asteroids, falling snow and frost spikes.
+lin('#051730','#0e3d62');
+for(let b=0;b<3;b++){g.strokeStyle=b==1?'#8affd8':'#5cd6ff';g.globalAlpha=.1;g.lineWidth=34;g.beginPath();for(let x=cam-20;x<=cam+W+20;x+=20){const y=95+b*45+Math.sin(x*.004+T*.5+b*2)*38;if(x==cam-20)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke()}
+g.globalAlpha=1;
+for(let i=0;i<w/230;i++){const x=i*230+60+rnd(i)*80;if(!vis(x))continue;const y=80+rnd(i+4)*300+Math.sin(T*.5+i)*8,r=26+rnd(i+8)*34,n=8,pts=[];
+ for(let k=0;k<n;k++){const a=k/n*Math.PI*2+i,rr=r*(.7+rnd(i*13+k)*.5);pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr])}
+ for(let k=0;k<n;k++){const a=pts[k],b2=pts[(k+1)%n];g.fillStyle=['#cfeeff','#8fc4e6','#5f97bf','#a9d9f5'][k%4];g.beginPath();g.moveTo(x,y);g.lineTo(a[0],a[1]);g.lineTo(b2[0],b2[1]);g.closePath();g.fill()}
+ g.strokeStyle='#e8f8ff';g.lineWidth=1.5;g.globalAlpha=.6;g.beginPath();pts.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.stroke();g.globalAlpha=1}
+for(let x=0;x<w;x+=46){if(!vis(x))continue;const hh=20+rnd(x)*40;g.fillStyle='#b8e8ff';g.globalAlpha=.55;g.beginPath();g.moveTo(x,540);g.lineTo(x+12,540-hh);g.lineTo(x+24,540);g.closePath();g.fill()}g.globalAlpha=1;
+g.fillStyle='#fff';for(let i=0;i<90;i++){const x=cam+((i*131+T*(14+i%7*5))%W),y=(i*47+T*(26+i%6*9))%H;g.globalAlpha=.5+.3*Math.sin(i);g.fillRect(x,y,2,2)}g.globalAlpha=1;
+}else if(li===4){
+// MAGNETAR FORGE: a pulsing magnetar with field loops and jets over glowing forge towers.
+lin('#10040c','#2c0f18');
+const mx=1950,my=190,pu=.5+.5*Math.sin(T*3);
+for(let x=0;x<w;x+=700){if(!vis(x+210,500))continue;g.strokeStyle='#ff4fd8';g.lineWidth=2;g.globalAlpha=.14;for(let k=1;k<4;k++){g.beginPath();g.moveTo(x,440);g.bezierCurveTo(x+60,440-k*85,x+360,440-k*85,x+420,440);g.stroke()}}
+g.globalAlpha=1;
+if(vis(mx,500)){
+ g.save();g.translate(mx,my);
+ for(let k=1;k<=5;k++){g.strokeStyle=k%2?'#ff4fd8':'#ffa14a';g.globalAlpha=.25+.12*pu;g.lineWidth=2;for(const sg of[-1,1]){g.beginPath();g.ellipse(sg*k*30,0,k*30+10,k*62,0,0,Math.PI*2);g.stroke()}}
+ g.globalAlpha=.18+.15*pu;g.fillStyle='#ffd6f5';g.fillRect(-9,-190,18,380);
+ g.globalAlpha=1;const cg=g.createRadialGradient(0,0,2,0,0,90);cg.addColorStop(0,'#fff');cg.addColorStop(.3,'#ffb0ec');cg.addColorStop(1,'#ff2fc800');g.fillStyle=cg;g.beginPath();g.arc(0,0,60+14*pu,0,7);g.fill();g.restore()}
+for(let x=20;x<w;x+=260){if(!vis(x))continue;const i=x/260,hh=90+rnd(i)*110;g.fillStyle='#220d14';g.fillRect(x,492-hh,120,hh);g.fillStyle='#35161f';g.fillRect(x-8,492-hh-14,136,14);
+ g.fillStyle='#ff8a2a';g.globalAlpha=.55+.35*Math.sin(T*3+i);g.fillRect(x+16,492-hh+26,88,9);g.fillRect(x+16,492-hh+52,88,9);g.globalAlpha=1;
+ g.fillStyle='#35161f';g.fillRect(x+84,492-hh-70,16,56)}
+for(let i=0;i<30;i++){const x=cam+((i*229)%W),y=H-((T*(40+i%5*14)+i*61)%420);g.fillStyle=i%2?'#ffb347':'#ffe9a0';g.globalAlpha=.7;g.fillRect(x,y,2,2)}g.globalAlpha=1;
+}else{
+// EVENT HORIZON: a colossal black hole with a lensed accretion disk and stretched stars.
+lin('#010008','#07031a');
+const bx=2150,by=255,r=150;
+g.strokeStyle='#cfd8ff';g.lineWidth=1;
+for(let i=0;i<70;i++){const sx=cam+rnd(i)*W,sy=rnd(i+50)*H,a=Math.atan2(by-sy,bx-sx),d=Math.hypot(bx-sx,by-sy),ln=Math.max(2,Math.min(26,2600/(d+60)));g.globalAlpha=.55;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+Math.cos(a)*ln,sy+Math.sin(a)*ln);g.stroke()}g.globalAlpha=1;
+if(vis(bx,520)){
+ const cols=['#fff4c8','#ffd36b','#ff9a3c','#e3501f','#8f1d2c','#4a0f2e'];
+ g.setLineDash([46,16,10,16]);
+ for(let k=cols.length-1;k>=0;k--){g.strokeStyle=cols[k];g.lineWidth=7-k*.7;g.lineDashOffset=-T*(50-k*6);g.beginPath();g.ellipse(bx,by,r*(1.45+k*.24),r*(.26+k*.05),-.12,Math.PI,Math.PI*2);g.stroke()}
+ g.setLineDash([]);
+ const hg=g.createRadialGradient(bx,by,r*.9,bx,by,r*1.6);hg.addColorStop(0,'#ff8a3c66');hg.addColorStop(1,'#ff8a3c00');g.fillStyle=hg;g.beginPath();g.arc(bx,by,r*1.6,0,7);g.fill();
+ g.fillStyle='#000';g.beginPath();g.arc(bx,by,r,0,7);g.fill();
+ g.strokeStyle='#ffd9a0';g.lineWidth=3;g.globalAlpha=.8;g.beginPath();g.arc(bx,by,r+2,0,7);g.stroke();g.globalAlpha=.5;g.strokeStyle='#ff9a3c';g.lineWidth=5;g.beginPath();g.arc(bx,by,r*1.22,Math.PI*1.08,Math.PI*1.92);g.stroke();g.globalAlpha=1;
+ g.setLineDash([46,16,10,16]);
+ for(let k=cols.length-1;k>=0;k--){g.strokeStyle=cols[k];g.lineWidth=7-k*.7;g.lineDashOffset=-T*(50-k*6);g.beginPath();g.ellipse(bx,by,r*(1.45+k*.24),r*(.26+k*.05),-.12,0,Math.PI);g.stroke()}
+ g.setLineDash([])}
+}
+g.restore()}
 function drawSectorLandmarks(){
-if(li===6){
+if(li<6){drawEarlySector()}else if(li===6){
 // EMBER FOUNDRY: furnace stacks, molten channels, pipes and glowing vents.
 g.fillStyle='#180d12';g.fillRect(0,0,L.w,H);
 for(let i=0;i<9;i++){
@@ -184,7 +307,7 @@ for(let i=0;i<7;i++){const x=360+i*610;g.strokeStyle='#48dfff';g.lineWidth=2;g.b
 
 
 function drawSpaceObjects(){
-if(li>5)return;
+return;
 const f=.22,span=(L.w-W)*f+W,n=Math.max(3,Math.floor(span/650));
 for(let i=0;i<n;i++){
  const sd=li*17+i*29,r1=((Math.sin(sd*12.9898)*43758.5453)%1+1)%1,r2=((Math.sin(sd*78.233)*12345.678)%1+1)%1;
@@ -233,13 +356,13 @@ function menuClick(e){const[x,y]=mpos(e);
 if(menu!==null){if(inB(closeB,x,y)||!inB([PX,PY,PW,PH],x,y)){menu=null;return true}
 for(let i=0;i<4;i++)if(inB(tabB(i),x,y)){menu=i;return true}return true}
 for(let i=0;i<4;i++)if(inB(chipB(i),x,y)){menu=i;return true}return false}
-cv.addEventListener('mousemove',e=>{if(st!=0){hover=-1;cv.style.cursor='';return}const[x,y]=mpos(e);let o=false;hover=-1;
+cv.addEventListener('mousemove',e=>{if(st==2){const[x,y]=mpos(e);hc=cardAt(x,y);cv.style.cursor=hc>=0?'pointer':'';return}hc=-1;if(st!=0){hover=-1;cv.style.cursor='';return}const[x,y]=mpos(e);let o=false;hover=-1;
 if(menu===null){for(let i=0;i<4;i++)if(inB(chipB(i),x,y)){hover=i;o=true}}else{o=inB(closeB,x,y);for(let i=0;i<4;i++)if(inB(tabB(i),x,y))o=true}
 cv.style.cursor=o?'pointer':''});
 cv.addEventListener('mouseleave',()=>{hover=-1;cv.style.cursor=''});
 
 function pageSectors(){
-const D=['Grapple anchors, laser gates, patrol drones, orbiting asteroids','Blast doors and switches, crumbling platforms, steam vents','Gravity-flip fields, beacon order puzzle, laser gates','Slippery ice, wind, bounce pads, sweeping beams','Rotating beams, gravity flips, launch pad, door switch','Beacon order puzzle, wind, gravity flips, ice','Heat beams, sweeping blades, drones, asteroids','Crosswinds, gravity-flip field, lasers, crumbling platforms','Final gauntlet: three beacons, drones, lasers, blades'];
+const D=['Grapple anchors, laser gates, patrol drones, a moving ledge, your first conveyor belt','Blast doors and switches, crumbling platforms, steam vents, conveyors, moving platforms','Gravity-flip fields, beacon order puzzle, laser gates, conveyors, a moving platform','Slippery ice, wind, bounce pads, sweeping beams, conveyors, a moving lift','Rotating beams, gravity flips, launch pad, door switch, conveyors, moving platform','Beacon order puzzle, wind, gravity flips, ice, conveyors','Heat beams, sweeping blades, drones, asteroids, conveyors, moving platforms','Crosswinds, gravity-flip field, lasers, crumbling platforms, conveyors, moving platforms','Final gauntlet: three beacons, drones, lasers, blades, conveyors, moving platforms'];
 txt('THE 9 SECTORS',PX+40,PY+86,20,'#8fe3ff','left');txt('Collect every power core to unlock each portal',PX+PW-40,PY+86,13,'#9bb','right');
 LV.forEach((d,i)=>{const y=PY+100+i*38;g.fillStyle=i%2?'#0d1438':'#101a48';g.fillRect(PX+30,y,PW-60,35);g.fillStyle='#4fd8ff';g.fillRect(PX+30,y,4,35);
 txt(String(i+1),PX+56,y+24,20,'#ffd36b','center');txt(d.n.split(' · ')[1],PX+84,y+15,14,'#e8f4ff','left');txt(D[i],PX+84,y+29,11,'#8fb0cc','left');
@@ -266,12 +389,13 @@ txt('PRO TIPS',PX+56,PY+398,12,'#ffd36b','left');
 txt('Release while moving up and forward - momentum carries you across the gap.',PX+56,PY+418,12,'#cfe8ff','left');
 txt('Chain anchors: let go, then grab the next one mid-air. Rope length stays between 50 and your reach.',PX+56,PY+436,12,'#cfe8ff','left')}
 function pageUpgrades(){
-txt('SUIT UPGRADES',PX+40,PY+86,20,'#8fe3ff','left');txt('Earn XP. Each rank-up lets you pick one (press 1, 2 or 3):',PX+40,PY+108,12,'#9bb','left');
-[['Reinforced suit','+25 max HP and chest armor plating'],['Grapple tech','+40 rope reach and +20 oxygen tank'],['Gravity boots','Unlocks double jump. Repeat picks: +8% jump']].forEach((a,i)=>{const y=PY+124+i*66;
-g.fillStyle='#0d1438';g.fillRect(PX+40,y,400,58);g.fillStyle='#8f7bff';g.fillRect(PX+40,y,4,58);txt(String(i+1),PX+66,y+38,26,'#ffd36b','center');txt(a[0],PX+96,y+25,15,'#e8f4ff','left');txt(a[1],PX+96,y+44,12,'#9fc0dd','left')});
+txt('SUIT UPGRADES',PX+40,PY+86,20,'#8fe3ff','left');txt('Each rank-up offers 3 random permanent upgrades (press 1, 2, 3 or click \u00b7 Q rerolls):',PX+40,PY+108,12,'#9bb','left');
+UP.forEach((u,i)=>{const x=PX+40+(i%2)*212,y=PY+120+Math.floor(i/2)*34;g.fillStyle='#0d1438';g.fillRect(x,y,204,30);g.fillStyle=u.col;g.fillRect(x,y,3,30);
+txt(u.n+'  \u00b7  max '+u.max,x+10,y+13,11,'#e8f4ff','left');txt(u.id=='boot'?'Double jump, then +8% jump':u.d,x+10,y+25,10,'#9fc0dd','left')});
 txt('XP SOURCES',PX+40,PY+340,13,'#8f7bff','left');
 txt('Gems +5   Power cores +12   Drones +18',PX+40,PY+362,12,'#cfe8ff','left');txt('Bonus caches +25   Portal +60',PX+40,PY+382,12,'#cfe8ff','left');
 txt('Stomp drones from above to destroy them!',PX+40,PY+410,12,'#9bb','left');
+txt('Conveyor belts drag you east or west. Mag boots resist them.',PX+40,PY+430,12,'#ffb03c','left');
 txt('PICKUPS',PX+480,PY+108,13,'#8fe3ff','left');
 [['H','#ff5a7a','Repair kit','+40 HP'],['S','#4fd8ff','Energy shield','blocks damage for 10s'],['F','#ffd36b','Speed boost','run faster for 10s'],['L','#c08fff','Low gravity','floaty jumps for 10s'],['X','#fff','Bonus cache','+25 XP'],['O','#3fffb0','Oxygen pod','refills air, may save a checkpoint']].forEach((a,i)=>{const y=PY+138+i*50;
 g.fillStyle=a[1];g.beginPath();g.arc(PX+500,y+14,14,0,Math.PI*2);g.fill();txt(a[0],PX+500,y+19,14,'#000','center');txt(a[2],PX+528,y+12,14,'#e8f4ff','left');txt(a[3],PX+528,y+30,12,'#9fc0dd','left')})}
@@ -329,10 +453,9 @@ g.fillStyle='#8fe3ff';g.globalAlpha=.7;g.fillRect(W/2-190,190,380,2);g.globalAlp
 txt('Collect power cores, solve the sector, reach the portal.',W/2,225,18,'#cfe8ff');
 CH.forEach((c,i)=>{const b=chipB(i),h=hover==i;g.fillStyle=h?'#15347a':'#0a1030cc';g.fillRect(b[0],b[1],b[2],b[3]);g.strokeStyle=h?'#bff6ff':'#4fd8ff88';g.lineWidth=h?2:1;g.strokeRect(b[0],b[1],b[2],b[3]);txt(c,b[0]+b[2]/2,b[1]+18,12,h?'#fff':'#8fe3ff','center')});
 txt('Click a tile to learn more  ·  or press 1-4',W/2,296,11,'#7f93b8','center');
-chips.forEach((c,i)=>{const x=cx0+i*150;g.fillStyle='#0a1030cc';g.fillRect(x,248,140,26);g.strokeStyle='#4fd8ff88';g.lineWidth=1;g.strokeRect(x,248,140,26);txt(c,x+70,266,12,'#8fe3ff','center')});
 const pulse=.55+.45*Math.sin(AT*3);g.fillStyle='rgba(255,211,107,'+(.12+.1*pulse)+')';g.fillRect(W/2-190,312,380,48);g.strokeStyle='rgba(255,211,107,'+(.5+.5*pulse)+')';g.lineWidth=2;g.strokeRect(W/2-190,312,380,48);
 txt('Press Enter or click to launch',W/2,344,22,'#ffd36b');
-txt('A/D move  ·  W/Space jump  ·  Shift/E/Mouse grapple  ·  R respawn',W/2,H-12,13,'#7f93b8');if(menu!==null)drawMenu()}
+txt('A/D move  ·  W/Space jump  ·  Q/K dash  ·  Shift/E/Mouse grapple  ·  R respawn',W/2,H-12,13,'#7f93b8');if(menu!==null)drawMenu()}
 function drawEnd(){
 shootingStars();
 const cols=['#8fe3ff','#ffd36b','#ff7ad9','#7dffb0','#c08fff'];
@@ -365,7 +488,7 @@ drawSpaceObjects();
 g.save();g.translate(-cam,0);
 drawSectorLandmarks();
 for(const z of L.Z){g.fillStyle='#a05cff33';g.fillRect(z[0],z[1],z[2],z[3]);g.fillStyle='#d6b3ff';for(let i=0;i<8;i++)g.fillText('▲',z[0]+20+i*45,z[1]+z[3]-((T*60+i*40)%z[3]))}
-for(const s of L.P){if(s.gone)continue;g.fillStyle=s.c?'#5a3a1e':s.i?'#1c3550':'#141a33';g.fillRect(s.x,s.y,s.w,s.h);g.fillStyle=s.c?'#ff9a3c':s.i?'#d8f6ff':'#4fd8ff';g.fillRect(s.x,s.y,s.w,3)}
+for(const s of L.P){if(s.gone)continue;g.fillStyle=s.c?'#5a3a1e':s.i?'#1c3550':'#141a33';g.fillRect(s.x,s.y,s.w,s.h);g.fillStyle=s.c?'#ff9a3c':s.i?'#d8f6ff':'#4fd8ff';g.fillRect(s.x,s.y,s.w,3);if(s.cv)drawBelt(s)}
 for(const m of L.M){g.fillStyle='#2a1f4a';g.fillRect(m.x,m.y,m.w,m.h);g.fillStyle='#ff6bd6';g.fillRect(m.x,m.y,m.w,3)}
 for(const d of L.Dr)if(!L.on[d.id]){g.fillStyle='#ff4fa8aa';g.fillRect(d.x,d.y,d.w,d.h)}
 for(const a of L.A){g.strokeStyle='#ffd36b';g.lineWidth=3;g.beginPath();g.arc(a[0],a[1],9+Math.sin(T*4)*2,0,7);g.stroke();g.globalAlpha=.15;g.beginPath();g.arc(a[0],a[1],p.rr,0,7);g.stroke();g.globalAlpha=1}
@@ -384,8 +507,9 @@ for(const r of L.R){g.fillStyle='#6b5a4e';g.beginPath();g.arc(r.x,r.y,18,0,7);g.
 for(const d of L.D)if(!d.dead){g.fillStyle='#ff5a5a';g.beginPath();g.arc(d.x,d.y,14,0,7);g.fill();g.fillStyle='#fff';g.fillRect(d.x-7+d.dir*3,d.y-3,8,5)}
 const e=L.d.ex,ok=L.cores>=L.C.length;g.strokeStyle=ok?'#5dff8a':'#666';g.lineWidth=4;g.beginPath();g.ellipse(e[0]+20,e[1]+35,20,35+Math.sin(T*3)*2,0,0,7);g.stroke();
 if(p.rope){g.strokeStyle='#ffd36b';g.lineWidth=2;g.beginPath();g.moveTo(p.rope[0],p.rope[1]);g.lineTo(p.x+9,p.y+10);g.stroke()}
+motionBlur();drawFx();
 if(p.inv<=0||Math.floor(T*14)%2){
-g.save();g.translate(p.x+9,p.y+14);g.scale(p.face,p.gv);
+g.save();g.translate(p.x+9,p.y+14);g.scale(p.face*(p.dash>0?1.3:1),p.gv*(p.dash>0?.82:1));
 // Base undersuit
 g.fillStyle='#e8eefc';g.fillRect(-8,-12,16,22);
 g.fillStyle='#4fd8ff';g.fillRect(0,-10,8,8);
@@ -416,6 +540,14 @@ if(S.dbl){
 }else{
   g.fillStyle='#66738d';g.fillRect(-8,9,7,4);g.fillRect(1,9,7,4);
 }
+// New permanent upgrade visuals
+if(S.o2d<1){g.fillStyle='#2fbf8a';g.fillRect(-14,-10,4,14);g.fillStyle='#022';g.fillRect(-13,-8,2,3)}
+if(S.spd>1){g.fillStyle='#ff9a3c';g.fillRect(-8,3,16,2)}
+if(S.dr>0){g.fillStyle='#7a5cff';g.fillRect(-8,-1,16,2)}
+if(S.ph){g.fillStyle='#ff7a3c';g.beginPath();g.arc(5,2,3,0,7);g.fill()}
+if(S.belt<1){g.fillStyle='#ffb03c';g.fillRect(-9,14,8,2);g.fillRect(1,14,8,2)}
+if(S.xpm>1){g.fillStyle='#b9a3ff';g.fillRect(1,-9,6,2)}
+if(p.dash>0){g.strokeStyle='#bff6ff';g.lineWidth=2;g.strokeRect(-9,-13,18,24)}
 // Temporary power-up suit visuals
 if(p.sh>0){
   g.strokeStyle='#4fd8ff';g.lineWidth=2;g.strokeRect(-13,-16,26,33);
@@ -433,23 +565,47 @@ g.restore();
 if(p.sh>0){g.strokeStyle='#4fd8ff';g.lineWidth=2;g.beginPath();g.arc(p.x+9,p.y+14,24,0,7);g.stroke()}
 }
 g.restore();
-bar(14,14,140,p.hp,S.mh,'#ff5a7a','HP');bar(14,30,140,p.o2,S.mo,'#3fffb0','O₂');bar(14,46,140,xp,need,'#8f7bff','XP');
+dashOverlay();bar(14,14,140,p.hp,S.mh,'#ff5a7a','HP');bar(14,30,140,p.o2,S.mo,'#3fffb0','O₂');bar(14,46,140,xp,need,'#8f7bff','XP');dashHud();
 txt('Level '+(li+1)+'/'+LV.length+' · Cores '+L.cores+'/'+L.C.length,W-14,24,16,'#ffd36b','right');txt(L.d.n+' · Rank '+lvl,W-14,44,12,'#9bb','right');txt('TIME  '+speedrunTime(runTime),W-14,66,16,'#8fe3ff','right');
 if(L.d.seq)txt('Sequence: '+L.d.seq.split('').join(' → '),W/2,24,16,'#9fb0ff');
 if(tt>0)txt(toast,W/2,H-30,18,'#fff');
 let yy=76;for(const [k,n,c] of [['sh','SHIELD','#4fd8ff'],['fs','SPEED','#ffd36b'],['lg','LOW-G','#c08fff']])if(p[k]>0){txt(n+' '+Math.ceil(p[k]),14,yy,12,c,'left');yy+=15}
 if(p.o2<=0){g.fillStyle='rgba(255,0,0,'+(.15+.1*Math.sin(T*10))+')';g.fillRect(0,0,W,H);txt('OUT OF OXYGEN — HP draining! Find an O₂ pod',W/2,80,22,'#ff6b6b')}
-if(st==2){g.fillStyle='#000c';g.fillRect(0,0,W,H);txt('RANK UP — Rank '+lvl,W/2,150,36,'#8fe3ff');txt('1  Reinforced suit: +25 max HP · chest armor',W/2,230,22);txt('2  Grapple tech: +40 reach, +20 O₂ tank · shoulder rig',W/2,275,22);txt('3  '+(S.dbl?'Boot thrusters: +8% jump':'Gravity boots: unlock double jump · thruster boots'),W/2,320,22)}}
-function pick(n){
-if(n==1){S.mh+=25;p.hp=S.mh;S.reinforced=1;say('Reinforced suit installed')}
-else if(n==2){S.rr+=40;S.mo+=20;p.rr=S.rr;p.o2=S.mo;S.grapple=1;say('Grapple rig upgraded')}
-else{if(S.dbl)S.jv*=1.08;else S.dbl=1;say('Boot thrusters installed')}
-pend--;if(!pend)st=1
-}
+if(st==2)drawRank()}
+const UP=[
+{id:'hp',n:'Reinforced suit',max:6,col:'#ff5a7a',d:'+25 max HP, full repair',x:'Layered chest armor plating',f(){S.mh+=25;p.hp=S.mh;S.reinforced=1}},
+{id:'rope',n:'Grapple tech',max:5,col:'#ffd36b',d:'+40 rope reach, +20 O\u2082 tank',x:'Shoulder-mounted cable spool',f(){S.rr+=40;S.mo+=20;p.rr=S.rr;p.o2=S.mo;S.grapple=1}},
+{id:'boot',n:'Gravity boots',max:5,col:'#4fd8ff',d:'Unlock double jump',x:'Thruster boots',f(){if(S.dbl)S.jv*=1.08;else S.dbl=1}},
+{id:'spd',n:'Sprint servos',max:5,col:'#ff9a3c',d:'+10% run speed',x:'Servo-assisted leg actuators',f(){S.spd+=.1}},
+{id:'o2d',n:'O\u2082 recycler',max:4,col:'#3fffb0',d:'-15% oxygen drain',x:'Recycler strapped to your tank',f(){S.o2d*=.85}},
+{id:'wn',n:'Winch motor',max:3,col:'#ffe08a',d:'Faster reel, stronger swing',x:'+15% grapple winch power',f(){S.wn+=.15}},
+{id:'dr',n:'Plasma plating',max:4,col:'#7a5cff',d:'-10% damage taken',x:'Absorbs part of every hit',f(){S.dr+=.1}},
+{id:'xpm',n:'Data siphon',max:4,col:'#b9a3ff',d:'+15% XP from everything',x:'Rank up faster',f(){S.xpm+=.15}},
+{id:'regen',n:'Nano repair',max:3,col:'#ff8aa5',d:'Regen +1 HP/s when unhurt',x:'Kicks in after 3s without damage',f(){S.regen+=1}},
+{id:'ph',n:'Phoenix core',max:2,col:'#ff7a3c',d:'Survive a lethal hit',x:'Once per sector, rank 2 = 75% HP',f(){S.ph++}},
+{id:'belt',n:'Mag boots',max:3,col:'#ffb03c',d:'-35% conveyor belt push',x:'Rank 3 grips the belts fully',f(){S.belt=Math.max(0,S.belt-.35)}},
+{id:'pu',n:'Overcharge cell',max:3,col:'#8fe3ff',d:'+25% power-up duration',x:'Shield, speed, low-g last longer',f(){S.pu+=.25}}
+],SUP={id:'sup',n:'Emergency supplies',max:99,col:'#7dffb0',d:'Full repair and O\u2082 refill',x:'All upgrades maxed - nice!',f(){p.hp=S.mh;p.o2=S.mo}};
+function udesc(u){return u.id=='boot'&&S.dbl?'+8% jump height':u.d}
+function rollOffer(ex){let pool=UP.filter(u=>(S.up[u.id]||0)<u.max);const alt=pool.filter(u=>!(ex||[]).includes(u));if(alt.length>=3)pool=alt;
+const o=[];while(o.length<3&&pool.length)o.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);while(o.length<3)o.push(SUP);offer=o}
+const cardX=i=>W/2-415+i*290;
+function cardAt(x,y){for(let i=0;i<offer.length;i++){const c=cardX(i);if(x>=c&&x<=c+270&&y>=185&&y<=365)return i}return -1}
+function drawRank(){
+g.fillStyle='#000d';g.fillRect(0,0,W,H);
+txt('RANK UP \u2014 Rank '+lvl,W/2,110,36,'#8fe3ff');
+txt('Choose a permanent suit upgrade'+(pend>1?'  ('+pend+' picks banked)':''),W/2,145,15,'#9bb');
+offer.forEach((u,i)=>{const x=cardX(i),k=S.up[u.id]||0,h=hc==i;
+g.fillStyle=h?'#1a2a66':'#0d1438';g.fillRect(x,185,270,180);g.fillStyle=u.col;g.fillRect(x,185,270,4);g.strokeStyle=h?'#fff':u.col+'99';g.lineWidth=h?2:1;g.strokeRect(x,185,270,180);
+txt(String(i+1),x+24,232,30,'#ffd36b','center');txt(u.n,x+48,220,16,'#e8f4ff','left');txt(k?'Rank '+k+' \u2192 '+(k+1):'NEW',x+48,240,12,u.col,'left');
+txt(udesc(u),x+16,282,13,'#cfe8ff','left');txt(u.x,x+16,302,12,'#8fb0cc','left');
+if(u.max<=8)for(let j=0;j<u.max;j++){g.fillStyle=j<k?u.col:j==k?'#fff':'#ffffff22';g.fillRect(x+16+j*20,334,16,8)}});
+txt('Press 1 \u00b7 2 \u00b7 3 or click a card'+(rerolls>0?'   \u00b7   Q to reroll':''),W/2,400,14,'#ffd36b')}
+function pick(n){const u=offer[n-1];if(!u)return;u.f();S.up[u.id]=(S.up[u.id]||0)+1;say(u.n+' installed'+(u.max>1&&u.max<99?' (Lv '+S.up[u.id]+')':''));pend--;offer=[];rerolls=1;hc=-1;if(!pend)st=1}
 let last=0;function loop(t){const dt=Math.min((t-last)/1000||0,1/30);last=t;AT+=dt;
 if(st==0){for(let k=1;k<=4;k++)if(J[k])menu=k-1;if(menu!==null){if(J.escape){menu=null}if(J.arrowleft)menu=(menu+3)%4;if(J.arrowright)menu=(menu+1)%4;if(J.enter){menu=null}J.enter=0;J.m=0}}
-if(st==0&&(J.enter||J.m)){menu=null;runTime=0;timerRunning=1;st=1;load(0)}else if(st==3&&J.enter){runTime=0;timerRunning=1;S.mh=100;S.rr=280;S.mo=100;S.jv=560;S.dbl=0;S.reinforced=0;S.grapple=0;xp=0;lvl=1;need=45;li=0;deaths=0;st=1;load(0)}
-else if(st==2){if(timerRunning)runTime+=dt;if(J['1'])pick(1);if(J['2'])pick(2);if(J['3'])pick(3)}else if(st==1){if(timerRunning)runTime+=dt;upd(dt);if(pend)st=2}if(st==3)timerRunning=0;
+if(st==0&&(J.enter||J.m)){menu=null;runTime=0;timerRunning=1;st=1;load(0)}else if(st==3&&J.enter){runTime=0;timerRunning=1;resetS();offer=[];pend=0;rerolls=1;xp=0;lvl=1;need=45;li=0;deaths=0;st=1;load(0)}
+else if(st==2){if(timerRunning)runTime+=dt;if(J.q&&rerolls>0&&offer.length){rerolls--;rollOffer(offer)}if(J['1'])pick(1);if(J['2'])pick(2);if(J['3'])pick(3)}else if(st==1){if(timerRunning)runTime+=dt;upd(dt);if(pend)st=2}if(st==3)timerRunning=0;if(st==2&&!offer.length)rollOffer();
 for(const k in J)J[k]=0;draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
